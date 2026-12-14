@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dr. Sayantan Nag Chowdhury — Interactive Research Impact Figure</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            cosmos: {
+              950: '#060a14',
+              900: '#0b1222',
+              800: '#111c33',
+              700: '#1a2947',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --ring-glow: rgba(56, 189, 248, 0.22);
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .glass-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .layout-portrait {
+      max-width: 780px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .layout-landscape {
+      max-width: 1280px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .layout-full {
+      max-width: 1440px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .constellation-node {
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .constellation-node:hover circle {
+      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.8));
+    }
+    @keyframes pulseSlow {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.9; }
+    }
+    .pulse-ring {
+      animation: pulseSlow 3.5s ease-in-out infinite;
+    }
+    /* Custom subtle scrollbars */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-cosmos-950 dark:text-slate-100 min-h-screen antialiased transition-colors duration-300">
+
+  <!-- Sticky Control Bar -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-cosmos-950/85 border-b border-slate-200 dark:border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 via-indigo-500 to-violet-600 flex items-center justify-center text-white font-bold shadow-lg shadow-sky-500/20">
+          <i data-lucide="network" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-sky-600 dark:text-sky-400">LinkedIn Research Impact Studio</p>
+          <p class="text-sm font-semibold text-slate-800 dark:text-slate-200 leading-tight">Google Scholar Interactive Figure</p>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Layout Switcher -->
+        <div class="inline-flex rounded-lg p-0.5 bg-slate-100 dark:bg-cosmos-800 border border-slate-200 dark:border-slate-700/80" role="group" aria-label="Layout Mode">
+          <button id="btnLayoutFull" type="button" class="layout-btn px-2.5 py-1.5 text-xs font-medium rounded-md transition-all bg-white dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 shadow-sm">
+            Dashboard
+          </button>
+          <button id="btnLayoutPortrait" type="button" class="layout-btn px-2.5 py-1.5 text-xs font-medium rounded-md transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            LinkedIn 4:5
+          </button>
+          <button id="btnLayoutLandscape" type="button" class="layout-btn px-2.5 py-1.5 text-xs font-medium rounded-md transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            LinkedIn 16:9
+          </button>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button id="btnThemeToggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-cosmos-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-cosmos-700 transition-colors" title="Switch Light / Dark theme">
+          <i id="themeIcon" data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span id="themeLabel">Light</span>
+        </button>
+
+        <!-- Copy LinkedIn Caption -->
+        <button id="btnCopyCaption" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-indigo-200 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>Copy Post</span>
+        </button>
+
+        <!-- Export PNG -->
+        <button id="btnExportPng" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-md shadow-sky-500/25 hover:from-sky-400 hover:to-indigo-500 transition-all">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Export LinkedIn PNG</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Canvas Wrapper -->
+  <main id="figureContainer" class="layout-full px-4 sm:px-6 py-6 sm:py-8 space-y-6 transition-all duration-300">
+
+    <!-- Hero Identity Banner -->
+    <section class="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-white via-slate-50 to-sky-50/70 dark:from-cosmos-900 dark:via-cosmos-900 dark:to-indigo-950/60 p-6 sm:p-8 shadow-xl shadow-slate-200/50 dark:shadow-black/30">
+      <!-- Subtle mathematical wave SVG backdrop -->
+      <svg class="pointer-events-none absolute right-0 top-0 h-full w-1/2 opacity-15 dark:opacity-20" viewBox="0 0 600 300" fill="none" aria-hidden="true">
+        <path d="M0 160 Q 75 40, 150 150 T 300 140 T 450 110 T 600 130" stroke="#38bdf8" stroke-width="2" fill="none"/>
+        <path d="M0 190 Q 90 90, 180 180 T 360 150 T 540 120 T 600 160" stroke="#818cf8" stroke-width="1.5" fill="none"/>
+        <circle cx="150" cy="150" r="4" fill="#38bdf8"/>
+        <circle cx="300" cy="140" r="5" fill="#818cf8"/>
+        <circle cx="450" cy="110" r="4" fill="#34d399"/>
+        <line x1="150" y1="150" x2="300" y2="140" stroke="#38bdf8" stroke-width="0.7" stroke-dasharray="3 3"/>
+        <line x1="300" y1="140" x2="450" y2="110" stroke="#818cf8" stroke-width="0.7" stroke-dasharray="3 3"/>
+      </svg>
+
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="space-y-3 max-w-3xl">
+          <div class="inline-flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Verified Google Scholar Profile
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              8 Consecutive Years of Citation Growth (2019–2026)
+            </span>
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            Dr. Sayantan Nag Chowdhury
+          </h1>
+          <p class="text-sm sm:text-base font-medium text-slate-700 dark:text-slate-300">
+            Assistant Professor, Department of Mathematics · <span class="text-sky-700 dark:text-sky-400 font-semibold">Nalanda University</span>
+          </p>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            Ph.D. in Applied Mathematics (University of Calcutta / ISI Kolkata) · Former Researcher at UC Davis (USA) &amp; Constructor University (Germany)
+          </p>
+
+          <!-- Research Interest Tags -->
+          <div class="flex flex-wrap gap-2 pt-1">
+            <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-sky-100 dark:bg-sky-500/15 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-500/25">Complex Systems</span>
+            <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-100 dark:bg-indigo-500/15 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/25">Network Science</span>
+            <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-500/25">Extreme Events</span>
+            <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25">Hidden Attractors</span>
+            <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/25">Synchronization</span>
+          </div>
+        </div>
+
+        <!-- Quick LinkedIn Highlight Badge -->
+        <div class="shrink-0 flex flex-col sm:flex-row lg:flex-col gap-3">
+          <div class="rounded-2xl p-4 bg-white/90 dark:bg-cosmos-800/90 border border-slate-200 dark:border-slate-700/80 shadow-sm min-w-[220px]">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">2026 Peak Annual Citations</p>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span class="text-3xl font-black text-sky-600 dark:text-sky-400">287</span>
+              <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">47.8× vs 2019</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">96.2% of citations earned since 2021</p>
+          </div>
+          <a href="https://scholar.google.com/citations?user=4BIWlAMAAAAJ&hl=en" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition-opacity">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Open Google Scholar Profile</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 4 Core KPI Cards -->
+      <div class="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-7">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 bg-white/90 dark:bg-cosmos-800/80 border border-slate-200/90 dark:border-slate-700/70">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Citations</span>
+            <span class="p-1.5 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400"><i data-lucide="quote" class="w-4 h-4"></i></span>
+          </div>
+          <p class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">1,452</p>
+          <p class="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1">1,397 since 2021 (96.2%)</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 bg-white/90 dark:bg-cosmos-800/80 border border-slate-200/90 dark:border-slate-700/70">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">h-index</span>
+            <span class="p-1.5 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400"><i data-lucide="award" class="w-4 h-4"></i></span>
+          </div>
+          <p class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">22</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1">22 since 2021 · 22+ papers ≥ 22 cites</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 bg-white/90 dark:bg-cosmos-800/80 border border-slate-200/90 dark:border-slate-700/70">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">i10-index</span>
+            <span class="p-1.5 rounded-lg bg-violet-500/15 text-violet-600 dark:text-violet-400"><i data-lucide="layers" class="w-4 h-4"></i></span>
+          </div>
+          <p class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">26</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1">26 publications with 10+ citations</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 bg-white/90 dark:bg-cosmos-800/80 border border-slate-200/90 dark:border-slate-700/70">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Public Access</span>
+            <span class="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"><i data-lucide="unlock" class="w-4 h-4"></i></span>
+          </div>
+          <p class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-2">27</p>
+          <p class="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1">100% mandate compliance (0 unavailable)</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Middle Row: Citation Trajectory + Research Pillars Breakdown -->
+    <section id="chartsGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Citation Trajectory Chart -->
+      <div class="lg:col-span-7 glass-card rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-cosmos-900 p-5 sm:p-6 shadow-lg shadow-slate-200/40 dark:shadow-black/25">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="trending-up" class="w-5 h-5 text-sky-500"></i>
+              Citation Trajectory (2019–2026)
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Unbroken annual momentum across 8 consecutive years</p>
+          </div>
+          <div class="inline-flex rounded-lg p-0.5 bg-slate-100 dark:bg-cosmos-800 border border-slate-200 dark:border-slate-700">
+            <button id="btnAnnualMode" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 shadow-sm transition-all">Annual</button>
+            <button id="btnCumulativeMode" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">Cumulative</button>
+          </div>
+        </div>
+
+        <div class="relative h-64 sm:h-72 w-full">
+          <canvas id="citationChart"></canvas>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-center">
+          <div class="rounded-xl bg-slate-50 dark:bg-cosmos-800/70 p-2.5">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">2019 → 2022 Surge</p>
+            <p class="text-sm font-bold text-slate-900 dark:text-white">6 → 219 / yr</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-cosmos-800/70 p-2.5">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">2023–2026 Avg</p>
+            <p class="text-sm font-bold text-sky-600 dark:text-sky-400">265 cites / yr</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-cosmos-800/70 p-2.5">
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Top Paper Share</p>
+            <p class="text-sm font-bold text-indigo-600 dark:text-indigo-400">161 cites (11.1%)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Research Pillars Interactive Filter & Donut -->
+      <div class="lg:col-span-5 glass-card rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-cosmos-900 p-5 sm:p-6 shadow-lg shadow-slate-200/40 dark:shadow-black/25 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="compass" class="w-5 h-5 text-indigo-500"></i>
+                5 Research Pillars
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Click a pillar to filter Top 20 publications below</p>
+            </div>
+            <button id="btnResetPillar" type="button" class="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline hidden">
+              Show All
+            </button>
+          </div>
+
+          <div class="relative h-48 sm:h-52 w-full">
+            <canvas id="pillarChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Interactive Pillar Legend Buttons -->
+        <div id="pillarButtons" class="space-y-1.5 mt-4"></div>
+      </div>
+    </section>
+
+    <!-- Bottom Row: Interactive Top 20 Publications + Global Collaboration Constellation -->
+    <section id="bottomGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Top 20 Publications Spotlight -->
+      <div class="lg:col-span-7 glass-card rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-cosmos-900 p-5 sm:p-6 shadow-lg shadow-slate-200/40 dark:shadow-black/25 flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="book-open" class="w-5 h-5 text-emerald-500"></i>
+              Top 20 Cited Publications
+              <span id="pubCountBadge" class="ml-1 px-2 py-0.5 text-xs font-semibold rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300">20</span>
+            </h2>
+            <p id="activeFilterLabel" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Showing all 5 thematic research pillars</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 sm:w-44">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="pubSearchInput" type="text" placeholder="Filter journal/title..." class="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-cosmos-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+            <select id="pubSortSelect" aria-label="Sort publications" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-cosmos-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="citations">Most Cited</option>
+              <option value="year_desc">Newest First</option>
+              <option value="year_asc">Oldest First</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="pubList" class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1 custom-scroll"></div>
+      </div>
+
+      <!-- Global Co-Author Constellation -->
+      <div class="lg:col-span-5 glass-card rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-cosmos-900 p-5 sm:p-6 shadow-lg shadow-slate-200/40 dark:shadow-black/25 flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="globe-2" class="w-5 h-5 text-violet-500"></i>
+                Global Co-Author Constellation
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">All 37 collaborators across 10 countries (32 publications) · Click any node or name</p>
+            </div>
+          </div>
+
+          <!-- Region Filter Pills + Quick Collaborator Search -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div id="regionPills" class="flex flex-wrap gap-1.5">
+              <button data-region="All" type="button" class="region-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/40 transition-colors">All (37)</button>
+              <button data-region="India" type="button" class="region-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-cosmos-800 text-slate-600 dark:text-slate-300 border border-transparent hover:border-sky-400/50 transition-colors">India (18)</button>
+              <button data-region="Europe" type="button" class="region-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-cosmos-800 text-slate-600 dark:text-slate-300 border border-transparent hover:border-indigo-400/50 transition-colors">Europe (9)</button>
+              <button data-region="North America" type="button" class="region-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-cosmos-800 text-slate-600 dark:text-slate-300 border border-transparent hover:border-emerald-400/50 transition-colors">N. America (5)</button>
+              <button data-region="Middle East" type="button" class="region-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-cosmos-800 text-slate-600 dark:text-slate-300 border border-transparent hover:border-amber-400/50 transition-colors">Middle East (5)</button>
+            </div>
+          </div>
+
+          <!-- Interactive SVG Network -->
+          <div class="relative rounded-2xl bg-slate-50 dark:bg-cosmos-950/70 border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+            <svg id="constellationSvg" viewBox="0 0 500 370" class="w-full h-auto block" role="img" aria-label="Interactive co-author network constellation of all 37 collaborators"></svg>
+          </div>
+
+          <!-- Scrollable Clickable Collaborator Chips -->
+          <div id="coauthorDirectory" class="mt-2.5 flex flex-wrap gap-1 max-h-24 overflow-y-auto pr-1 custom-scroll"></div>
+        </div>
+
+        <!-- Selected Co-Author Inspector Card -->
+        <div id="coauthorCard" class="mt-4 rounded-2xl p-3.5 bg-slate-50 dark:bg-cosmos-800/80 border border-slate-200 dark:border-slate-700/80">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p id="caName" class="text-sm font-bold text-slate-900 dark:text-white">Dibakar Ghosh</p>
+              <p id="caAffiliation" class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Professor of Applied Mathematics, ISI Kolkata</p>
+            </div>
+            <span id="caCountryBadge" class="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300">India</span>
+          </div>
+          <p id="caPapers" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+            Featured Top-20 collaborations: 19 papers including Physics Reports (161 cites) &amp; New Journal of Physics (135 cites).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- LinkedIn Ready Caption Preview Drawer -->
+    <section class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-cosmos-900 p-5 sm:p-6 shadow-md">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="share-2" class="w-4 h-4 text-sky-500"></i>
+            Ready-to-Share LinkedIn Post Caption
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Pair this caption with the exported PNG figure for maximum LinkedIn engagement</p>
+        </div>
+        <button id="btnCopyCaptionBottom" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 dark:bg-sky-500 text-white hover:opacity-90 transition-opacity">
+          <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+          <span>Copy Caption</span>
+        </button>
+      </div>
+      <pre id="linkedinCaptionText" class="whitespace-pre-wrap font-sans text-xs sm:text-sm text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-cosmos-950/70 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800 leading-relaxed">Grateful to share a snapshot of my research journey in Complex Systems, Network Science, and Nonlinear Dynamics!
+
+Over the past 8 years (2019–2026), our collaborative work with 37 co-authors across 10 countries has grown steadily every single year—now surpassing 1,452 citations across 32 papers (h-index: 22 | i10-index: 26–27 | 27 open-access articles).
+
+Key research frontiers we have explored:
+• Extreme Events in Dynamical Systems & Random Walkers (Physics Reports, 161 citations)
+• Synchronization & Swarmalators with Time-Varying Interactions (New Journal of Physics)
+• Eco-Evolutionary Game Dynamics, Cooperation & Higher-Order Interactions (Proc. R. Soc. A, J. Theor. Biol., Chaos)
+• Hidden Attractors & Attractive-Repulsive Frustrated Networks (Physical Review E, IEEE TNSE, EPL)
+
+Heartfelt thanks to my mentors, co-authors, and colleagues at Nalanda University, ISI Kolkata, University of Calcutta, UC Davis, Constructor University, and institutions worldwide. Always excited for new interdisciplinary collaborations!
+
+#ComplexSystems #NetworkScience #NonlinearDynamics #AppliedMathematics #ExtremeEvents #AcademicResearch #NalandaUniversity</pre>
+    </section>
+
+    <footer class="text-center text-xs text-slate-500 dark:text-slate-500 pb-4">
+      Data sourced from Google Scholar (user=4BIWlAMAAAAJ) &amp; Nalanda University faculty profile · Export PNG generates a high-resolution 2× card ready for LinkedIn upload.
+    </footer>
+  </main>
+
+  <!-- In-page Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-3 text-xs font-semibold shadow-2xl flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+    <span id="toastMsg">Done!</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED DATA (Verified from Google Scholar user=4BIWlAMAAAAJ)
+    // =========================================================================
+    const ANNUAL_CITATIONS = [
+      { year: '2019', count: 6 },
+      { year: '2020', count: 40 },
+      { year: '2021', count: 100 },
+      { year: '2022', count: 219 },
+      { year: '2023', count: 230 },
+      { year: '2024', count: 261 },
+      { year: '2025', count: 282 },
+      { year: '2026', count: 287 }
+    ];
+
+    const PILLARS = [
+      { id: 'Eco-Evolutionary & Game Dynamics', short: 'Eco-Evolutionary & Games', color: '#10b981' },
+      { id: 'Extreme Events', short: 'Extreme Events', color: '#f43f5e' },
+      { id: 'Synchronization & Swarmalators', short: 'Sync & Swarmalators', color: '#38bdf8' },
+      { id: 'Complex Networks & Frustration', short: 'Networks & Frustration', color: '#8b5cf6' },
+      { id: 'Chaos & Nonlinear Dynamics', short: 'Chaos & Attractors', color: '#f59e0b' }
+    ];
+
+    const PUBLICATIONS = [
+      { rank: 1, title: 'Extreme events in dynamical systems and random walkers: A review', authors: 'S Nag Chowdhury, A Ray, SK Dana, D Ghosh', journal: 'Physics Reports', year: 2022, citations: 161, pillar: 'Extreme Events' },
+      { rank: 2, title: 'Synchronization to extreme events in moving agents', authors: 'S Nag Chowdhury, S Majhi, M Ozer, D Ghosh, M Perc', journal: 'New Journal of Physics', year: 2019, citations: 135, pillar: 'Extreme Events' },
+      { rank: 3, title: 'Cooperation on interdependent networks by means of migration and stochastic imitation', authors: 'S Nag Chowdhury, S Kundu, M Duh, M Perc, D Ghosh', journal: 'Entropy', year: 2020, citations: 91, pillar: 'Eco-Evolutionary & Game Dynamics' },
+      { rank: 4, title: 'Swarmalators under competitive time-varying phase interactions', authors: 'GK Sar, S Nag Chowdhury, M Perc, D Ghosh', journal: 'New Journal of Physics', year: 2022, citations: 90, pillar: 'Synchronization & Swarmalators' },
+      { rank: 5, title: 'Hidden attractors: A new chaotic system without equilibria', authors: 'S Nag Chowdhury, D Ghosh', journal: 'Eur. Phys. J. Spec. Top.', year: 2020, citations: 80, pillar: 'Chaos & Nonlinear Dynamics' },
+      { rank: 6, title: 'Complex evolutionary dynamics due to punishment and free space in ecological multi-games', authors: 'S Nag Chowdhury, S Kundu, M Perc, D Ghosh', journal: 'Proc. R. Soc. A', year: 2021, citations: 75, pillar: 'Eco-Evolutionary & Game Dynamics' },
+      { rank: 7, title: 'Eco-evolutionary dynamics of cooperation in the presence of policing', authors: 'S Nag Chowdhury, S Kundu, J Banerjee, M Perc, D Ghosh', journal: 'Journal of Theoretical Biology', year: 2021, citations: 68, pillar: 'Eco-Evolutionary & Game Dynamics' },
+      { rank: 8, title: 'Extreme events in globally coupled chaotic maps', authors: 'S Nag Chowdhury, A Ray, A Mishra, D Ghosh', journal: 'Journal of Physics: Complexity', year: 2021, citations: 67, pillar: 'Extreme Events' },
+      { rank: 9, title: 'Eco-evolutionary cyclic dominance among predators, prey, and parasites', authors: 'S Nag Chowdhury, J Banerjee, M Perc, D Ghosh', journal: 'Journal of Theoretical Biology', year: 2023, citations: 59, pillar: 'Eco-Evolutionary & Game Dynamics' },
+      { rank: 10, title: 'Antiphase synchronization in multiplex networks with attractive and repulsive interactions', authors: 'S Nag Chowdhury, S Rakshit, JM Buldú, D Ghosh, C Hens', journal: 'Physical Review E', year: 2021, citations: 57, pillar: 'Synchronization & Swarmalators' },
+      { rank: 11, title: 'Eco-evolutionary dynamics of multigames with mutations', authors: 'S Roy, S Nag Chowdhury, PC Mali, M Perc, D Ghosh', journal: 'PLoS ONE', year: 2022, citations: 53, pillar: 'Eco-Evolutionary & Game Dynamics' },
+      { rank: 12, title: 'Distance dependent competitive interactions in a frustrated network of mobile agents', authors: 'S Nag Chowdhury, S Majhi, D Ghosh', journal: 'IEEE Trans. Network Sci. Eng.', year: 2020, citations: 52, pillar: 'Complex Networks & Frustration' },
+      { rank: 13, title: 'Perspective on attractive-repulsive interactions in dynamical networks: Progress and future', authors: 'S Majhi, S Nag Chowdhury, D Ghosh', journal: 'EPL (Europhysics Letters)', year: 2020, citations: 49, pillar: 'Complex Networks & Frustration' },
+      { rank: 14, title: 'Time delays shape the eco-evolutionary dynamics of cooperation', authors: 'S Roy, S Nag Chowdhury, S Kundu, GK Sar, J Banerjee, B Rakshit, et al.', journal: 'Scientific Reports', year: 2023, citations: 45, pillar: 'Eco-Evolutionary & Game Dynamics' },
+      { rank: 15, title: 'Effect of repulsive links on frustration in attractively coupled networks', authors: 'S Nag Chowdhury, D Ghosh, C Hens', journal: 'Physical Review E', year: 2020, citations: 44, pillar: 'Complex Networks & Frustration' },
+      { rank: 16, title: 'Chimera states in a ring of map-based neurons', authors: 'L Khaleghi, S Panahi, S Nag Chowdhury, S Bogomolov, D Ghosh, et al.', journal: 'Physica A', year: 2019, citations: 39, pillar: 'Synchronization & Swarmalators' },
+      { rank: 17, title: 'Dynamic interaction induced explosive death', authors: 'S Dixit, S Nag Chowdhury, D Ghosh, MD Shrimali', journal: 'EPL (Europhysics Letters)', year: 2021, citations: 35, pillar: 'Chaos & Nonlinear Dynamics' },
+      { rank: 18, title: 'Controlling species densities in structurally perturbed intransitive cycles with higher-order interactions', authors: 'S Chatterjee, S Nag Chowdhury, D Ghosh, C Hens', journal: 'Chaos', year: 2022, citations: 34, pillar: 'Eco-Evolutionary & Game Dynamics' },
+      { rank: 19, title: 'Synchronization in dynamic network using threshold control approach', authors: 'S Nag Chowdhury, D Ghosh', journal: 'EPL (Europhysics Letters)', year: 2019, citations: 31, pillar: 'Synchronization & Swarmalators' },
+      { rank: 20, title: 'Consensus formation among mobile agents in networks of heterogeneous interaction venues', authors: 'G Mikaberidze, S Nag Chowdhury, A Hastings, RM D\'Souza', journal: 'Chaos, Solitons & Fractals', year: 2024, citations: 29, pillar: 'Complex Networks & Frustration' }
+    ];
+
+    const COAUTHORS = [
+      // Inner Ring (8 most frequent collaborators: 3–24 joint papers)
+      { name: 'Dibakar Ghosh', short: 'D. Ghosh', affiliation: 'Professor of Applied Mathematics, ISI Kolkata', country: 'India', region: 'India', papers: 24, sample: 'Physics Reports (2022), New J. Phys. (2019, 2022), Phys. Rev. E (2020–2024)' },
+      { name: 'Matjaž Perc', short: 'M. Perc', affiliation: 'Professor of Physics, University of Maribor', country: 'Slovenia', region: 'Europe', papers: 8, sample: 'New J. Phys. (2019, 2022), Proc. R. Soc. A (2021), J. Theor. Biol. (2021, 2023)' },
+      { name: 'Chittaranjan Hens', short: 'C. Hens', affiliation: 'Assistant Professor, IIIT Hyderabad', country: 'India', region: 'India', papers: 5, sample: 'Phys. Rev. E (2020, 2021, 2023), Chaos (2022), arXiv:2609.09027 (2026)' },
+      { name: 'Srilena Kundu', short: 'S. Kundu', affiliation: 'Postdoctoral Scholar, HIFMB Oldenburg', country: 'Germany', region: 'Europe', papers: 5, sample: 'Entropy (2020), Proc. R. Soc. A (2021), Sci. Rep. (2023), arXiv:2610.16608 (2026)' },
+      { name: 'Soumen Majhi', short: 'S. Majhi', affiliation: 'Postdoctoral Researcher, University of Chicago', country: 'USA', region: 'North America', papers: 4, sample: 'New J. Phys. (2019), IEEE TNSE (2020), EPL (2020), Phys. Lett. A (2019)' },
+      { name: 'Arnob Ray', short: 'A. Ray', affiliation: 'Research Assistant Professor, SRM IST', country: 'India', region: 'India', papers: 3, sample: 'Physics Reports (2022), J. Phys. Complex. (2021), Chaos (2023)' },
+      { name: 'Jeet Banerjee, Ph.D.', short: 'J. Banerjee', affiliation: 'Manager - CLE, Think & Learn Pvt. Ltd.', country: 'India', region: 'India', papers: 3, sample: 'J. Theor. Biol. (2021, 2023), Scientific Reports (2023)' },
+      { name: 'Sarbendu Rakshit', short: 'S. Rakshit', affiliation: 'Assistant Professor, IIITDM Kancheepuram', country: 'India', region: 'India', papers: 3, sample: 'Nonlinearity (2021), Phys. Rev. E (2021, 2023)' },
+
+      // Middle Ring (13 key collaborators & international mentors: 1–2 joint papers)
+      { name: 'Hildegard Meyer-Ortmanns', short: 'H. Meyer-Ortmanns', affiliation: 'Professor of Physics, Constructor University, Bremen', country: 'Germany', region: 'Europe', papers: 2, sample: 'Phys. Rev. E 112 (2025), Frontiers in Network Physiology 6 (2026)' },
+      { name: 'Alan Hastings', short: 'A. Hastings', affiliation: 'Distinguished Professor, University of California, Davis', country: 'USA', region: 'North America', papers: 1, sample: 'Chaos, Solitons & Fractals 178 (2024) — Mobile Agents Consensus' },
+      { name: "Raissa M. D'Souza", short: "R. M. D'Souza", affiliation: 'Professor, UC Davis & Santa Fe Institute', country: 'USA', region: 'North America', papers: 1, sample: 'Chaos, Solitons & Fractals 178 (2024) — Mobile Agents Consensus' },
+      { name: 'Jürgen Kurths', short: 'J. Kurths', affiliation: 'Potsdam Inst. for Climate Impact Research (PIK) & Humboldt Univ.', country: 'Germany', region: 'Europe', papers: 1, sample: 'Nonlinearity 35 (2021) — Partial Interlayer Synchrony' },
+      { name: 'Sourin Chatterjee', short: 'S. Chatterjee', affiliation: 'INS, Aix-Marseille University', country: 'France', region: 'Europe', papers: 2, sample: 'Chaos 32 (2022), Chaos 34 (2024) — Higher-Order Interactions' },
+      { name: 'Gourab Kumar Sar', short: 'G. K. Sar', affiliation: 'CNS Postdoctoral Fellow, University of Calgary', country: 'Canada', region: 'North America', papers: 2, sample: 'New Journal of Physics 24 (2022), Scientific Reports 13 (2023)' },
+      { name: 'Sourav Roy', short: 'S. Roy', affiliation: 'National Postdoctoral Fellow, Ahmedabad University', country: 'India', region: 'India', papers: 2, sample: 'PLOS ONE 17 (2022), Scientific Reports 13 (2023)' },
+      { name: 'Prakash Chandra Mali', short: 'P. C. Mali', affiliation: 'Department of Mathematics, Jadavpur University', country: 'India', region: 'India', papers: 2, sample: 'PLOS ONE 17 (2022), Scientific Reports 13 (2023)' },
+      { name: 'Shiva Dixit', short: 'S. Dixit', affiliation: 'Amity University Haryana', country: 'India', region: 'India', papers: 2, sample: 'EPL 133 (2021), Chaos 31 (2021) — Dynamic Interaction' },
+      { name: 'Manish Dev Shrimali', short: 'M. D. Shrimali', affiliation: 'Central University of Rajasthan, Ajmer', country: 'India', region: 'India', papers: 2, sample: 'EPL 133 (2021), Chaos 31 (2021) — Explosive Death & Rhythms' },
+      { name: 'Awadhesh Prasad', short: 'A. Prasad', affiliation: 'Dept. of Physics & Astrophysics, University of Delhi', country: 'India', region: 'India', papers: 2, sample: 'Physics Letters A 385 (2019), Chaos 31 (2021)' },
+      { name: 'Sajad Jafari', short: 'S. Jafari', affiliation: 'Amirkabir University of Technology', country: 'Iran', region: 'Middle East', papers: 2, sample: 'Physica A 536 (2019), Nonlinearity 35 (2021)' },
+      { name: 'Syamal Kumar Dana', short: 'S. K. Dana', affiliation: 'Department of Mathematics, Jadavpur University', country: 'India', region: 'India', papers: 1, sample: 'Physics Reports 966 (2022) — Extreme Events Review (161 cites)' },
+
+      // Outer Ring (16 additional collaborators across all 32 CV publications)
+      { name: 'Guram Mikaberidze', short: 'G. Mikaberidze', affiliation: 'Complexity Sciences Center, UC Davis', country: 'USA', region: 'North America', papers: 1, sample: 'Chaos, Solitons & Fractals 178 (2024) — Mobile Agents Consensus' },
+      { name: 'Md Sayeed Anwar', short: 'M. S. Anwar', affiliation: 'Indian Statistical Institute (ISI), Kolkata', country: 'India', region: 'India', papers: 1, sample: 'Physical Review E 109 (2024) — Repulsive Spanning Trees' },
+      { name: 'Tapas Kumar Pal', short: 'T. K. Pal', affiliation: 'Indian Statistical Institute (ISI), Kolkata', country: 'India', region: 'India', papers: 1, sample: 'Chaos 33 (2023) — Extreme Rotational Events in Pendulum' },
+      { name: 'Biswambhar Rakshit', short: 'B. Rakshit', affiliation: 'Amrita Vishwa Vidyapeetham', country: 'India', region: 'India', papers: 1, sample: 'Scientific Reports 13 (2023) — Time Delays in Cooperation' },
+      { name: 'Javier M. Buldú', short: 'J. M. Buldú', affiliation: 'Full Professor, Univ. Rey Juan Carlos (Madrid)', country: 'Spain', region: 'Europe', papers: 1, sample: 'Physical Review E 103 (2021) — Antiphase Synchronization' },
+      { name: 'Arindam Mishra', short: 'A. Mishra', affiliation: 'LMOPS, Université de Lorraine - CentraleSupélec', country: 'France', region: 'Europe', papers: 1, sample: 'Journal of Physics: Complexity 2 (2021) — Extreme Events' },
+      { name: 'Maja Duh', short: 'M. Duh', affiliation: 'University of Maribor', country: 'Slovenia', region: 'Europe', papers: 1, sample: 'Entropy 22 (2020) — Cooperation on Interdependent Networks' },
+      { name: 'Sergey Bogomolov', short: 'S. Bogomolov', affiliation: 'School of Computing, Newcastle University', country: 'UK', region: 'Europe', papers: 1, sample: 'Physica A 536 (2019) — Chimera States in Map-Based Neurons' },
+      { name: 'Fatemeh Parastesh', short: 'F. Parastesh', affiliation: 'Amirkabir University of Technology', country: 'Iran', region: 'Middle East', papers: 1, sample: 'Nonlinearity 35 (2021) — Partial Interlayer Synchrony' },
+      { name: 'Leyla Khaleghi', short: 'L. Khaleghi', affiliation: 'Amirkabir University of Technology', country: 'Iran', region: 'Middle East', papers: 1, sample: 'Physica A 536 (2019) — Chimera States in Map-Based Neurons' },
+      { name: 'Shirin Panahi', short: 'S. Panahi', affiliation: 'Amirkabir University of Technology', country: 'Iran', region: 'Middle East', papers: 1, sample: 'Physica A 536 (2019) — Chimera States in Map-Based Neurons' },
+      { name: 'Mahmut Özer', short: 'M. Özer', affiliation: 'Professor, Türkiye', country: 'Türkiye', region: 'Middle East', papers: 1, sample: 'New Journal of Physics 21 (2019) — Extreme Events in Moving Agents' },
+      { name: 'Rakesh Samanta', short: 'R. Samanta', affiliation: 'Ecological Dynamics Collaborator', country: 'India', region: 'India', papers: 1, sample: 'arXiv:2609.09027 (2026) — Hierarchical May-Leonard Model' },
+      { name: 'Shraosi Dawn', short: 'S. Dawn', affiliation: 'CCNSB, IIIT Hyderabad', country: 'India', region: 'India', papers: 1, sample: 'arXiv:2609.09027 (2026) — Hierarchical May-Leonard Model' },
+      { name: 'Sk Jahiruddin', short: 'S. Jahiruddin', affiliation: 'Ecological Dynamics Collaborator', country: 'India', region: 'India', papers: 1, sample: 'arXiv:2609.09027 (2026) — Hierarchical May-Leonard Model' },
+      { name: 'Sirshendu Bhattacharyya', short: 'S. Bhattacharyya', affiliation: 'Assistant Professor, Raja Rammohun Roy Mahavidyalaya', country: 'India', region: 'India', papers: 1, sample: 'arXiv:2609.09027 (2026) — Hierarchical May-Leonard Model' }
+    ];
+
+    const REGION_COLORS = {
+      'India': '#38bdf8',
+      'Europe': '#818cf8',
+      'North America': '#34d399',
+      'Middle East': '#fbbf24'
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      darkMode: true,
+      layout: 'full', // 'full' | 'portrait' | 'landscape'
+      chartMode: 'annual', // 'annual' | 'cumulative'
+      selectedPillar: null,
+      searchQuery: '',
+      sortBy: 'citations',
+      selectedRegion: 'All',
+      selectedCoauthorIdx: 0
+    };
+
+    let citationChartInstance = null;
+    let pillarChartInstance = null;
+    let toastTimer = null;
+
+    // =========================================================================
+    // 3. HELPERS
+    // =========================================================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 2800);
+    }
+
+    function getPillarStats() {
+      return PILLARS.map(p => {
+        const matching = PUBLICATIONS.filter(pub => pub.pillar === p.id);
+        const citations = matching.reduce((acc, cur) => acc + cur.citations, 0);
+        return { ...p, count: matching.length, citations };
+      }).sort((a, b) => b.citations - a.citations);
+    }
+
+    function getPillarColor(pillarId) {
+      const found = PILLARS.find(p => p.id === pillarId);
+      return found ? found.color : '#38bdf8';
+    }
+
+    // =========================================================================
+    // 4. CHARTS (Chart.js)
+    // =========================================================================
+    function renderCitationChart() {
+      const ctx = document.getElementById('citationChart').getContext('2d');
+      const isDark = state.darkMode;
+      const labels = ANNUAL_CITATIONS.map(d => d.year);
+      let values = ANNUAL_CITATIONS.map(d => d.count);
+
+      if (state.chartMode === 'cumulative') {
+        let sum = 0;
+        values = values.map(v => { sum += v; return sum; });
+      }
+
+      if (citationChartInstance) {
+        citationChartInstance.destroy();
+      }
+
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)';
+      const tickColor = isDark ? '#94a3b8' : '#475569';
+
+      const barGradient = ctx.createLinearGradient(0, 0, 0, 260);
+      barGradient.addColorStop(0, '#38bdf8');
+      barGradient.addColorStop(1, '#6366f1');
+
+      const areaGradient = ctx.createLinearGradient(0, 0, 0, 260);
+      areaGradient.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+      areaGradient.addColorStop(1, 'rgba(99, 102, 241, 0.02)');
+
+      const isAnnual = state.chartMode === 'annual';
+
+      citationChartInstance = new Chart(ctx, {
+        type: isAnnual ? 'bar' : 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: isAnnual ? 'Annual Citations' : 'Cumulative Dated Citations',
+            data: values,
+            backgroundColor: isAnnual ? barGradient : areaGradient,
+            borderColor: '#38bdf8',
+            borderWidth: isAnnual ? 0 : 3,
+            borderRadius: isAnnual ? 8 : 0,
+            fill: !isAnnual,
+            tension: 0.35,
+            pointBackgroundColor: '#ffffff',
+            pointBorderColor: '#38bdf8',
+            pointBorderWidth: 2.5,
+            pointRadius: isAnnual ? 0 : 5,
+            pointHoverRadius: 7
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: isDark ? '#0f172a' : '#1e293b',
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0',
+              padding: 10,
+              cornerRadius: 10,
+              callbacks: {
+                afterBody: (items) => {
+                  const idx = items[0].dataIndex;
+                  if (isAnnual && idx > 0) {
+                    const prev = ANNUAL_CITATIONS[idx - 1].count;
+                    const curr = ANNUAL_CITATIONS[idx].count;
+                    const pct = prev > 0 ? Math.round(((curr - prev) / prev) * 100) : 0;
+                    return `YoY Growth: +${pct}% vs ${ANNUAL_CITATIONS[idx - 1].year}`;
+                  }
+                  return '';
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: tickColor, font: { weight: '600', size: 11 } }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderPillarChart() {
+      const ctx = document.getElementById('pillarChart').getContext('2d');
+      const stats = getPillarStats();
+      const isDark = state.darkMode;
+
+      if (pillarChartInstance) {
+        pillarChartInstance.destroy();
+      }
+
+      pillarChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: stats.map(s => s.short),
+          datasets: [{
+            data: stats.map(s => s.citations),
+            backgroundColor: stats.map(s => {
+              if (!state.selectedPillar || state.selectedPillar === s.id) return s.color;
+              return isDark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(148, 163, 184, 0.25)';
+            }),
+            borderColor: isDark ? '#0b1222' : '#ffffff',
+            borderWidth: 3,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          onClick: (_evt, elements) => {
+            if (elements.length > 0) {
+              const clicked = stats[elements[0].index];
+              togglePillar(clicked.id);
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: isDark ? '#0f172a' : '#1e293b',
+              padding: 10,
+              cornerRadius: 10,
+              callbacks: {
+                label: (ctxItem) => {
+                  const s = stats[ctxItem.dataIndex];
+                  return ` ${s.citations} citations (${s.count} top-20 papers)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      renderPillarButtons(stats);
+    }
+
+    function renderPillarButtons(stats) {
+      const container = document.getElementById('pillarButtons');
+      const resetBtn = document.getElementById('btnResetPillar');
+      if (state.selectedPillar) {
+        resetBtn.classList.remove('hidden');
+      } else {
+        resetBtn.classList.add('hidden');
+      }
+
+      container.innerHTML = stats.map(s => {
+        const isActive = state.selectedPillar === s.id;
+        const activeClasses = isActive
+          ? 'ring-2 ring-sky-500 bg-sky-500/10 dark:bg-sky-500/20 border-sky-400/50'
+          : 'bg-slate-50 dark:bg-cosmos-800/60 border-transparent hover:border-slate-300 dark:hover:border-slate-700';
+
+        return `
+          <button type="button" data-pillar="${s.id}" class="pillar-item w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left transition-all ${activeClasses}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.color}"></span>
+              <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">${s.short}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 ml-2">
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">${s.count} papers</span>
+              <span class="text-xs font-bold text-slate-900 dark:text-white min-w-[42px] text-right">${s.citations}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.pillar-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          togglePillar(btn.getAttribute('data-pillar'));
+        });
+      });
+    }
+
+    function togglePillar(pillarId) {
+      state.selectedPillar = state.selectedPillar === pillarId ? null : pillarId;
+      renderPillarChart();
+      renderPublications();
+    }
+
+    // =========================================================================
+    // 5. PUBLICATIONS LIST
+    // =========================================================================
+    function renderPublications() {
+      const listEl = document.getElementById('pubList');
+      const countBadge = document.getElementById('pubCountBadge');
+      const filterLabel = document.getElementById('activeFilterLabel');
+
+      let filtered = PUBLICATIONS.filter(pub => {
+        const matchesPillar = !state.selectedPillar || pub.pillar === state.selectedPillar;
+        const q = state.searchQuery.trim().toLowerCase();
+        const matchesSearch = !q ||
+          pub.title.toLowerCase().includes(q) ||
+          pub.journal.toLowerCase().includes(q) ||
+          pub.authors.toLowerCase().includes(q) ||
+          String(pub.year).includes(q);
+        return matchesPillar && matchesSearch;
+      });
+
+      if (state.sortBy === 'citations') {
+        filtered.sort((a, b) => b.citations - a.citations);
+      } else if (state.sortBy === 'year_desc') {
+        filtered.sort((a, b) => b.year - a.year || b.citations - a.citations);
+      } else if (state.sortBy === 'year_asc') {
+        filtered.sort((a, b) => a.year - b.year || b.citations - a.citations);
+      }
+
+      countBadge.textContent = filtered.length;
+      filterLabel.textContent = state.selectedPillar
+        ? `Filtered by pillar: ${state.selectedPillar}`
+        : 'Showing all 5 thematic research pillars';
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-10 text-xs text-slate-500 dark:text-slate-400">
+            No publications match your current filter. Try clearing the search or pillar selection.
+          </div>
+        `;
+        return;
+      }
+
+      const maxCites = Math.max(...PUBLICATIONS.map(p => p.citations));
+
+      listEl.innerHTML = filtered.map(pub => {
+        const color = getPillarColor(pub.pillar);
+        const barWidth = Math.max(12, Math.round((pub.citations / maxCites) * 100));
+        return `
+          <article class="rounded-2xl p-3.5 bg-slate-50/90 dark:bg-cosmos-800/65 border border-slate-200/70 dark:border-slate-700/60 hover:border-sky-400/50 transition-colors">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="inline-block w-2 h-2 rounded-full" style="background:${color}"></span>
+                  <span class="text-[11px] font-semibold text-sky-700 dark:text-sky-400">${pub.journal}</span>
+                  <span class="text-[11px] text-slate-400">·</span>
+                  <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">${pub.year}</span>
+                </div>
+                <h3 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                  ${pub.title}
+                </h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">${pub.authors}</p>
+              </div>
+              <div class="shrink-0 text-right">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white dark:bg-cosmos-900 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 shadow-sm">
+                  ${pub.citations}
+                  <span class="text-[10px] font-medium text-slate-400">cites</span>
+                </span>
+              </div>
+            </div>
+            <div class="mt-2.5 h-1.5 w-full rounded-full bg-slate-200/80 dark:bg-slate-700/70 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500" style="width:${barWidth}%; background:${color};"></div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. INTERACTIVE CO-AUTHOR CONSTELLATION (SVG)
+    // =========================================================================
+    function renderConstellation() {
+      const svg = document.getElementById('constellationSvg');
+      const cx = 250;
+      const cy = 185;
+      const isDark = state.darkMode;
+
+      let markup = '';
+
+      // 3 Concentric orbit rings for 37 collaborators (8 inner, 13 middle, 16 outer)
+      const ringStroke = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.09)';
+      markup += `<circle cx="${cx}" cy="${cy}" r="62" fill="none" stroke="${ringStroke}" stroke-dasharray="3 4" />`;
+      markup += `<circle cx="${cx}" cy="${cy}" r="112" fill="none" stroke="${ringStroke}" stroke-dasharray="4 4" />`;
+      markup += `<circle cx="${cx}" cy="${cy}" r="158" fill="none" stroke="${ringStroke}" stroke-dasharray="4 5" />`;
+
+      const nodes = COAUTHORS.map((ca, idx) => {
+        let radius, ringCount, ringIdx, angleOffset;
+        if (idx < 8) {
+          radius = 62; ringCount = 8; ringIdx = idx; angleOffset = -Math.PI / 2;
+        } else if (idx < 21) {
+          radius = 112; ringCount = 13; ringIdx = idx - 8; angleOffset = -Math.PI / 2 + 0.18;
+        } else {
+          radius = 158; ringCount = 16; ringIdx = idx - 21; angleOffset = -Math.PI / 2 + 0.08;
+        }
+        const angle = angleOffset + (ringIdx / ringCount) * Math.PI * 2;
+        const x = cx + Math.cos(angle) * radius;
+        const y = cy + Math.sin(angle) * radius;
+        const visible = state.selectedRegion === 'All' || ca.region === state.selectedRegion;
+        return { ...ca, idx, x, y, visible };
+      });
+
+      // Edges
+      nodes.forEach(n => {
+        const color = REGION_COLORS[n.region] || '#38bdf8';
+        const isSelected = n.idx === state.selectedCoauthorIdx;
+        const opacity = !n.visible ? 0.06 : (isSelected ? 0.95 : 0.24);
+        const width = isSelected ? 2.4 : (n.papers >= 3 ? 1.2 : 0.8);
+        markup += `<line x1="${cx}" y1="${cy}" x2="${n.x.toFixed(1)}" y2="${n.y.toFixed(1)}" stroke="${color}" stroke-opacity="${opacity}" stroke-width="${width}" />`;
+      });
+
+      // Center Hub (Dr. Sayantan Nag Chowdhury)
+      markup += `
+        <g>
+          <circle cx="${cx}" cy="${cy}" r="28" fill="rgba(56,189,248,0.18)" class="pulse-ring" />
+          <circle cx="${cx}" cy="${cy}" r="21" fill="#0ea5e9" stroke="${isDark ? '#060a14' : '#ffffff'}" stroke-width="3" />
+          <text x="${cx}" y="${cy + 3.5}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800">SNC</text>
+        </g>
+      `;
+
+      // Co-Author Nodes
+      nodes.forEach(n => {
+        const color = REGION_COLORS[n.region] || '#38bdf8';
+        const isSelected = n.idx === state.selectedCoauthorIdx;
+        const r = Math.min(10.5, 4.5 + Math.sqrt(n.papers) * 1.45);
+        const opacity = n.visible ? 1 : 0.14;
+        const labelColor = isDark ? '#cbd5e1' : '#334155';
+        const labelOffset = n.y < cy ? -r - 3.5 : r + 9.5;
+        const showLabel = isSelected || n.idx < 21 || state.selectedRegion !== 'All';
+
+        markup += `
+          <g class="constellation-node" data-ca-idx="${n.idx}" opacity="${opacity}">
+            <title>${n.name} (${n.country}) — ${n.papers} joint paper${n.papers > 1 ? 's' : ''}</title>
+            ${isSelected ? `<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${r + 4.5}" fill="none" stroke="${color}" stroke-width="2" />` : ''}
+            <circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${r}" fill="${color}" stroke="${isDark ? '#060a14' : '#ffffff'}" stroke-width="1.8" />
+            ${showLabel ? `<text x="${n.x.toFixed(1)}" y="${(n.y + labelOffset).toFixed(1)}" text-anchor="middle" fill="${labelColor}" font-size="${isSelected ? '9' : '6.8'}" font-weight="${isSelected ? '700' : '600'}">${n.short}</text>` : ''}
+          </g>
+        `;
+      });
+
+      svg.innerHTML = markup;
+
+      svg.querySelectorAll('.constellation-node').forEach(node => {
+        node.addEventListener('click', () => {
+          state.selectedCoauthorIdx = Number(node.getAttribute('data-ca-idx'));
+          renderConstellation();
+          renderCoauthorInspector();
+        });
+      });
+
+      renderCoauthorDirectory();
+    }
+
+    function renderCoauthorDirectory() {
+      const dir = document.getElementById('coauthorDirectory');
+      if (!dir) return;
+
+      const list = COAUTHORS.map((ca, idx) => ({ ...ca, idx }))
+        .filter(ca => state.selectedRegion === 'All' || ca.region === state.selectedRegion);
+
+      dir.innerHTML = list.map(ca => {
+        const isSelected = ca.idx === state.selectedCoauthorIdx;
+        const color = REGION_COLORS[ca.region] || '#38bdf8';
+        const activeStyle = isSelected
+          ? 'bg-sky-500/20 text-sky-700 dark:text-sky-200 border-sky-500/60 font-bold'
+          : 'bg-slate-100/90 dark:bg-cosmos-800/80 text-slate-700 dark:text-slate-300 border-transparent hover:border-slate-300 dark:hover:border-slate-600';
+        return `
+          <button type="button" data-ca-dir="${ca.idx}" class="ca-dir-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] border transition-colors ${activeStyle}">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${color}"></span>
+            <span>${ca.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      dir.querySelectorAll('.ca-dir-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedCoauthorIdx = Number(btn.getAttribute('data-ca-dir'));
+          renderConstellation();
+          renderCoauthorInspector();
+        });
+      });
+    }
+
+    function renderCoauthorInspector() {
+      const ca = COAUTHORS[state.selectedCoauthorIdx];
+      document.getElementById('caName').textContent = ca.name;
+      document.getElementById('caAffiliation').textContent = ca.affiliation;
+      document.getElementById('caCountryBadge').textContent = `${ca.country} · ${ca.papers} paper${ca.papers > 1 ? 's' : ''}`;
+      document.getElementById('caPapers').textContent = `Joint publications: ${ca.sample}.`;
+    }
+
+    // =========================================================================
+    // 7. HIGH-RESOLUTION LINKEDIN PNG EXPORT (Native HTML5 Canvas)
+    // =========================================================================
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+      const words = text.split(' ');
+      let line = '';
+      let lineCount = 0;
+      for (let i = 0; i < words.length; i++) {
+        const testLine = line + words[i] + ' ';
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && i > 0) {
+          lineCount++;
+          if (lineCount === maxLines) {
+            ctx.fillText(line.trim() + '…', x, y);
+            return;
+          }
+          ctx.fillText(line.trim(), x, y);
+          line = words[i] + ' ';
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, y);
+    }
+
+    function exportLinkedInPNG() {
+      const isLandscape = state.layout === 'landscape';
+      const W = isLandscape ? 1920 : 1600;
+      const H = isLandscape ? 1080 : 2000;
+      const isDark = state.darkMode;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      if (isDark) {
+        bgGrad.addColorStop(0, '#060a14');
+        bgGrad.addColorStop(0.55, '#0b1222');
+        bgGrad.addColorStop(1, '#111936');
+      } else {
+        bgGrad.addColorStop(0, '#f8fafc');
+        bgGrad.addColorStop(1, '#e0f2fe');
+      }
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      const textMain = isDark ? '#ffffff' : '#0f172a';
+      const textMuted = isDark ? '#94a3b8' : '#475569';
+      const cardBg = isDark ? 'rgba(17, 28, 51, 0.92)' : 'rgba(255, 255, 255, 0.95)';
+      const cardStroke = isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(15, 23, 42, 0.12)';
+
+      const pad = 72;
+
+      // Top accent strip
+      const stripGrad = ctx.createLinearGradient(0, 0, W, 0);
+      stripGrad.addColorStop(0, '#38bdf8');
+      stripGrad.addColorStop(0.5, '#6366f1');
+      stripGrad.addColorStop(1, '#10b981');
+      ctx.fillStyle = stripGrad;
+      ctx.fillRect(0, 0, W, 12);
+
+      // Header
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '700 22px Inter, system-ui, sans-serif';
+      ctx.fillText('RESEARCH IMPACT SNAPSHOT · GOOGLE SCHOLAR (2019–2026)', pad, 86);
+
+      ctx.fillStyle = textMain;
+      ctx.font = '800 58px Inter, system-ui, sans-serif';
+      ctx.fillText('Dr. Sayantan Nag Chowdhury', pad, 158);
+
+      ctx.fillStyle = textMuted;
+      ctx.font = '500 26px Inter, system-ui, sans-serif';
+      ctx.fillText('Assistant Professor, Dept. of Mathematics · Nalanda University  |  Complex Systems · Network Science · Extreme Events', pad, 206);
+
+      // 4 KPI Cards
+      const kpis = [
+        { label: 'TOTAL CITATIONS', value: '1,452', sub: '1,397 since 2021 (96.2%)', accent: '#38bdf8' },
+        { label: 'H-INDEX', value: '22', sub: '22 since 2021', accent: '#818cf8' },
+        { label: 'I10-INDEX', value: '26', sub: '26 papers ≥ 10 cites', accent: '#a78bfa' },
+        { label: 'PUBLIC ACCESS', value: '27', sub: '100% open-access compliance', accent: '#10b981' }
+      ];
+
+      const kpiGap = 24;
+      const kpiW = (W - pad * 2 - kpiGap * 3) / 4;
+      const kpiY = 244;
+      const kpiH = 152;
+
+      kpis.forEach((k, i) => {
+        const x = pad + i * (kpiW + kpiGap);
+        roundRect(ctx, x, kpiY, kpiW, kpiH, 22);
+        ctx.fillStyle = cardBg;
+        ctx.fill();
+        ctx.strokeStyle = cardStroke;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = k.accent;
+        ctx.fillRect(x + 24, kpiY + 22, 42, 5);
+
+        ctx.fillStyle = textMuted;
+        ctx.font = '700 18px Inter, system-ui, sans-serif';
+        ctx.fillText(k.label, x + 24, kpiY + 56);
+
+        ctx.fillStyle = textMain;
+        ctx.font = '800 48px Inter, system-ui, sans-serif';
+        ctx.fillText(k.value, x + 24, kpiY + 112);
+
+        ctx.fillStyle = k.accent;
+        ctx.font = '600 17px Inter, system-ui, sans-serif';
+        ctx.fillText(k.sub, x + 24, kpiY + 138);
+      });
+
+      // Layout-specific body sections
+      if (isLandscape) {
+        // Left: Citation Trajectory Bar Chart | Right: Pillars + Top 3 Papers
+        const leftX = pad;
+        const leftY = 428;
+        const leftW = 860;
+        const leftH = 540;
+        drawExportBarChart(ctx, leftX, leftY, leftW, leftH, cardBg, cardStroke, textMain, textMuted);
+
+        const rightX = pad + leftW + 32;
+        const rightW = W - rightX - pad;
+        drawExportTopPapers(ctx, rightX, leftY, rightW, leftH, 4, cardBg, cardStroke, textMain, textMuted);
+      } else {
+        // Portrait 4:5 (1600x2000): Bar Chart -> Pillars -> Top 4 Landmark Papers
+        drawExportBarChart(ctx, pad, 434, W - pad * 2, 470, cardBg, cardStroke, textMain, textMuted);
+        drawExportPillars(ctx, pad, 938, W - pad * 2, 360, cardBg, cardStroke, textMain, textMuted);
+        drawExportTopPapers(ctx, pad, 1332, W - pad * 2, 540, 4, cardBg, cardStroke, textMain, textMuted);
+      }
+
+      // Footer
+      ctx.fillStyle = textMuted;
+      ctx.font = '600 21px Inter, system-ui, sans-serif';
+      ctx.fillText('Global Network: 37 Collaborators across 10 Countries (India, Germany, USA, Slovenia, Canada, France, Spain, UK, Iran, Türkiye)', pad, H - 52);
+
+      // Download PNG
+      const link = document.createElement('a');
+      link.download = `Sayantan_Nag_Chowdhury_Research_Impact_${isLandscape ? '16x9' : '4x5'}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast(`Exported crisp ${W}×${H} LinkedIn PNG!`);
+    }
+
+    function drawExportBarChart(ctx, x, y, w, h, cardBg, cardStroke, textMain, textMuted) {
+      roundRect(ctx, x, y, w, h, 26);
+      ctx.fillStyle = cardBg;
+      ctx.fill();
+      ctx.strokeStyle = cardStroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = textMain;
+      ctx.font = '700 28px Inter, system-ui, sans-serif';
+      ctx.fillText('8 Consecutive Years of Citation Growth (2019–2026)', x + 36, y + 54);
+
+      const chartLeft = x + 48;
+      const chartRight = x + w - 48;
+      const chartTop = y + 100;
+      const chartBottom = y + h - 66;
+      const chartH = chartBottom - chartTop;
+      const chartW = chartRight - chartLeft;
+      const maxVal = 310;
+
+      // Grid lines
+      ctx.strokeStyle = cardStroke;
+      ctx.lineWidth = 1;
+      [0, 100, 200, 300].forEach(val => {
+        const gy = chartBottom - (val / maxVal) * chartH;
+        ctx.beginPath();
+        ctx.moveTo(chartLeft, gy);
+        ctx.lineTo(chartRight, gy);
+        ctx.stroke();
+      });
+
+      const barSlot = chartW / ANNUAL_CITATIONS.length;
+      const barW = Math.min(72, barSlot * 0.58);
+
+      ANNUAL_CITATIONS.forEach((d, idx) => {
+        const bx = chartLeft + idx * barSlot + (barSlot - barW) / 2;
+        const bh = Math.max(8, (d.count / maxVal) * chartH);
+        const by = chartBottom - bh;
+
+        const g = ctx.createLinearGradient(bx, by, bx, chartBottom);
+        g.addColorStop(0, '#38bdf8');
+        g.addColorStop(1, '#6366f1');
+
+        roundRect(ctx, bx, by, barW, bh, 10);
+        ctx.fillStyle = g;
+        ctx.fill();
+
+        ctx.fillStyle = textMain;
+        ctx.font = '700 22px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(d.count), bx + barW / 2, by - 12);
+
+        ctx.fillStyle = textMuted;
+        ctx.font = '600 21px Inter, system-ui, sans-serif';
+        ctx.fillText(d.year, bx + barW / 2, chartBottom + 34);
+      });
+      ctx.textAlign = 'left';
+    }
+
+    function drawExportPillars(ctx, x, y, w, h, cardBg, cardStroke, textMain, textMuted) {
+      roundRect(ctx, x, y, w, h, 26);
+      ctx.fillStyle = cardBg;
+      ctx.fill();
+      ctx.strokeStyle = cardStroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = textMain;
+      ctx.font = '700 28px Inter, system-ui, sans-serif';
+      ctx.fillText('Research Pillars (Top 20 Cited Publications Breakdown)', x + 36, y + 54);
+
+      const stats = getPillarStats();
+      const maxC = stats[0].citations;
+      const startY = y + 96;
+      const rowH = 50;
+
+      stats.forEach((s, idx) => {
+        const ry = startY + idx * rowH;
+        ctx.fillStyle = textMain;
+        ctx.font = '600 21px Inter, system-ui, sans-serif';
+        ctx.fillText(s.short, x + 36, ry + 20);
+
+        const barX = x + 350;
+        const barMaxW = w - 540;
+        const barW = Math.max(24, (s.citations / maxC) * barMaxW);
+
+        roundRect(ctx, barX, ry + 4, barMaxW, 20, 10);
+        ctx.fillStyle = 'rgba(148,163,184,0.18)';
+        ctx.fill();
+
+        roundRect(ctx, barX, ry + 4, barW, 20, 10);
+        ctx.fillStyle = s.color;
+        ctx.fill();
+
+        ctx.fillStyle = textMain;
+        ctx.font = '700 21px Inter, system-ui, sans-serif';
+        ctx.fillText(`${s.citations} cites (${s.count})`, barX + barMaxW + 20, ry + 21);
+      });
+    }
+
+    function drawExportTopPapers(ctx, x, y, w, h, count, cardBg, cardStroke, textMain, textMuted) {
+      roundRect(ctx, x, y, w, h, 26);
+      ctx.fillStyle = cardBg;
+      ctx.fill();
+      ctx.strokeStyle = cardStroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = textMain;
+      ctx.font = '700 28px Inter, system-ui, sans-serif';
+      ctx.fillText('Landmark Publications', x + 36, y + 54);
+
+      const top = PUBLICATIONS.slice(0, count);
+      const rowH = (h - 92) / count;
+
+      top.forEach((p, idx) => {
+        const ry = y + 84 + idx * rowH;
+        const color = getPillarColor(p.pillar);
+
+        // Citation badge
+        roundRect(ctx, x + 36, ry + 8, 92, 56, 14);
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 26px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(p.citations), x + 82, ry + 38);
+        ctx.font = '600 13px Inter, system-ui, sans-serif';
+        ctx.fillText('CITES', x + 82, ry + 55);
+        ctx.textAlign = 'left';
+
+        // Title & Journal
+        ctx.fillStyle = textMain;
+        ctx.font = '700 21px Inter, system-ui, sans-serif';
+        wrapText(ctx, p.title, x + 148, ry + 30, w - 186, 26, 2);
+
+        ctx.fillStyle = textMuted;
+        ctx.font = '600 17px Inter, system-ui, sans-serif';
+        ctx.fillText(`${p.journal} (${p.year}) · ${p.pillar}`, x + 148, ry + 82);
+      });
+    }
+
+    // =========================================================================
+    // 8. LAYOUT, THEME & CLIPBOARD CONTROLS
+    // =========================================================================
+    function setLayout(mode) {
+      state.layout = mode;
+      const container = document.getElementById('figureContainer');
+      const chartsGrid = document.getElementById('chartsGrid');
+      const bottomGrid = document.getElementById('bottomGrid');
+
+      container.classList.remove('layout-full', 'layout-portrait', 'layout-landscape');
+
+      if (mode === 'portrait') {
+        container.classList.add('layout-portrait');
+        chartsGrid.className = 'grid grid-cols-1 gap-6';
+        bottomGrid.className = 'grid grid-cols-1 gap-6';
+      } else if (mode === 'landscape') {
+        container.classList.add('layout-landscape');
+        chartsGrid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-6';
+        bottomGrid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-6';
+      } else {
+        container.classList.add('layout-full');
+        chartsGrid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-6';
+        bottomGrid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-6';
+      }
+
+      document.querySelectorAll('.layout-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'dark:bg-sky-500/20', 'text-sky-700', 'dark:text-sky-300', 'shadow-sm');
+        btn.classList.add('text-slate-600', 'dark:text-slate-400');
+      });
+
+      const activeId = mode === 'portrait' ? 'btnLayoutPortrait' : (mode === 'landscape' ? 'btnLayoutLandscape' : 'btnLayoutFull');
+      const activeBtn = document.getElementById(activeId);
+      activeBtn.classList.add('bg-white', 'dark:bg-sky-500/20', 'text-sky-700', 'dark:text-sky-300', 'shadow-sm');
+      activeBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
+    }
+
+    function toggleTheme() {
+      state.darkMode = !state.darkMode;
+      const html = document.documentElement;
+      const label = document.getElementById('themeLabel');
+      if (state.darkMode) {
+        html.classList.add('dark');
+        label.textContent = 'Light';
+      } else {
+        html.classList.remove('dark');
+        label.textContent = 'Dark';
+      }
+      renderCitationChart();
+      renderPillarChart();
+      renderConstellation();
+    }
+
+    function copyLinkedInCaption() {
+      const text = document.getElementById('linkedinCaptionText').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('LinkedIn post caption copied to clipboard!');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('LinkedIn post caption copied to clipboard!');
+      } catch (_e) {
+        showToast('Select the caption text below to copy.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // 9. INIT & EVENT LISTENERS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      // Layout buttons
+      document.getElementById('btnLayoutFull').addEventListener('click', () => setLayout('full'));
+      document.getElementById('btnLayoutPortrait').addEventListener('click', () => setLayout('portrait'));
+      document.getElementById('btnLayoutLandscape').addEventListener('click', () => setLayout('landscape'));
+
+      // Theme toggle
+      document.getElementById('btnThemeToggle').addEventListener('click', toggleTheme);
+
+      // Copy & Export
+      document.getElementById('btnCopyCaption').addEventListener('click', copyLinkedInCaption);
+      document.getElementById('btnCopyCaptionBottom').addEventListener('click', copyLinkedInCaption);
+      document.getElementById('btnExportPng').addEventListener('click', exportLinkedInPNG);
+
+      // Chart mode toggle
+      document.getElementById('btnAnnualMode').addEventListener('click', () => {
+        state.chartMode = 'annual';
+        document.getElementById('btnAnnualMode').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 shadow-sm transition-all';
+        document.getElementById('btnCumulativeMode').className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+        renderCitationChart();
+      });
+
+      document.getElementById('btnCumulativeMode').addEventListener('click', () => {
+        state.chartMode = 'cumulative';
+        document.getElementById('btnCumulativeMode').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-white dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 shadow-sm transition-all';
+        document.getElementById('btnAnnualMode').className = 'px-2.5 py-1 text-xs font-semibold rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+        renderCitationChart();
+      });
+
+      // Reset pillar
+      document.getElementById('btnResetPillar').addEventListener('click', () => {
+        state.selectedPillar = null;
+        renderPillarChart();
+        renderPublications();
+      });
+
+      // Publication search & sort
+      document.getElementById('pubSearchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderPublications();
+      });
+      document.getElementById('pubSortSelect').addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        renderPublications();
+      });
+
+      // Region filter pills
+      document.querySelectorAll('.region-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          state.selectedRegion = pill.getAttribute('data-region');
+          document.querySelectorAll('.region-pill').forEach(p => {
+            p.className = 'region-pill px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-cosmos-800 text-slate-600 dark:text-slate-300 border border-transparent hover:border-sky-400/50 transition-colors';
+          });
+          pill.className = 'region-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/40 transition-colors';
+
+          // Auto-select first matching co-author if current is hidden
+          const curr = COAUTHORS[state.selectedCoauthorIdx];
+          if (state.selectedRegion !== 'All' && curr.region !== state.selectedRegion) {
+            const firstMatch = COAUTHORS.findIndex(c => c.region === state.selectedRegion);
+            if (firstMatch >= 0) state.selectedCoauthorIdx = firstMatch;
+          }
+          renderConstellation();
+          renderCoauthorInspector();
+        });
+      });
+
+      // Initial render
+      renderCitationChart();
+      renderPillarChart();
+      renderPublications();
+      renderConstellation();
+      renderCoauthorInspector();
+    });
+  </script>
+</body>
+</html>
